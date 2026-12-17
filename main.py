@@ -1,5 +1,5 @@
 from pathlib import Path
-from fastapi import FastAPI, Depends, HTTPException, Query
+from fastapi import FastAPI, Depends, HTTPException
 from fastapi.responses import FileResponse
 from sqlalchemy import create_engine, Column, Integer, String, Float
 from sqlalchemy.orm import declarative_base, sessionmaker, Session
@@ -194,6 +194,16 @@ def delete_ticket(ticket_id: int, db: Session = Depends(get_db)):
     db.commit()
     return {"message": "Билет удалён"}
 
+@app.put("/tickets/{ticket_id}/pay")
+def pay_ticket(ticket_id: int, db: Session = Depends(get_db)):
+    ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
+    if not ticket:
+        raise HTTPException(status_code=404, detail="Билет не найден")
+    ticket.paid = "paid"
+    db.commit()
+    db.refresh(ticket)
+    return {"message": "Билет оплачен"}
+
 # --- Статистика ---
 @app.get("/api/stats")
 def get_stats(db: Session = Depends(get_db)):
@@ -208,12 +218,3 @@ def startup():
         seed_data(db)
     finally:
         db.close()
-
-        @app.put("/tickets/{ticket_id}/pay")
-        def pay_ticket(ticket_id: int, db: Session = Depends(get_db)):
-            ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
-            if not ticket:
-                raise HTTPException(status_code=404, detail="Билет не найден")
-            ticket.paid = "paid"
-            db.commit()
-            return {"message": "Билет оплачен"}
