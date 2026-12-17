@@ -144,7 +144,7 @@ def about_page():
 def contacts_page():
     return FileResponse(BASE_DIR / "templates" / "contacts.html")
 
-# --- API: Фильмы ---
+# --- API: Фильмы (с поиском по названию) ---
 @app.get("/api/movies", response_model=List[MovieResponse])
 def get_movies(
     genre: Optional[str] = None,
