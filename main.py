@@ -120,6 +120,13 @@ def seed_data(db: Session):
         db.add_all(sessions)
         db.commit()
 
+# Сразу заполняем БД при загрузке модуля (важно для тестов и чистого окружения)
+_init_db = SessionLocal()
+try:
+    seed_data(_init_db)
+finally:
+    _init_db.close()
+
 # --- Страницы ---
 @app.get("/")
 def index_page():
@@ -139,10 +146,16 @@ def contacts_page():
 
 # --- API: Фильмы ---
 @app.get("/api/movies", response_model=List[MovieResponse])
-def get_movies(genre: Optional[str] = None, db: Session = Depends(get_db)):
+def get_movies(
+    genre: Optional[str] = None,
+    search: Optional[str] = None,
+    db: Session = Depends(get_db)
+):
     query = db.query(Movie)
     if genre:
         query = query.filter(Movie.genre == genre)
+    if search:
+        query = query.filter(Movie.title.ilike(f"%{search}%"))
     return query.all()
 
 @app.get("/api/movies/{movie_id}", response_model=MovieResponse)
