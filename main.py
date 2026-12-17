@@ -217,6 +217,16 @@ def pay_ticket(ticket_id: int, db: Session = Depends(get_db)):
     db.refresh(ticket)
     return {"message": "Билет оплачен"}
 
+@app.put("/tickets/{ticket_id}/cancel")
+def cancel_ticket(ticket_id: int, db: Session = Depends(get_db)):
+    ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
+    if not ticket:
+        raise HTTPException(status_code=404, detail="Билет не найден")
+    ticket.status = "cancelled"
+    db.commit()
+    db.refresh(ticket)
+    return {"message": "Билет отменён"}
+
 # --- Статистика ---
 @app.get("/api/stats")
 def get_stats(db: Session = Depends(get_db)):

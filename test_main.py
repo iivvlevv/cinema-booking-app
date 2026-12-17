@@ -65,7 +65,6 @@ def test_create_and_get_ticket():
 
 
 def test_pay_ticket():
-    # Создаём билет
     create_resp = client.post("/tickets", json={
         "movie_title": "Начало",
         "session_id": 1,
@@ -75,7 +74,21 @@ def test_pay_ticket():
     assert create_resp.status_code == 200
     ticket_id = create_resp.json()["id"]
 
-    # Оплачиваем его
     pay_resp = client.put(f"/tickets/{ticket_id}/pay")
     assert pay_resp.status_code == 200
     assert pay_resp.json()["message"] == "Билет оплачен"
+
+
+def test_cancel_ticket():
+    create_resp = client.post("/tickets", json={
+        "movie_title": "Матрица",
+        "session_id": 1,
+        "seat_number": "C3",
+        "customer_name": "Анна"
+    })
+    assert create_resp.status_code == 200
+    ticket_id = create_resp.json()["id"]
+
+    cancel_resp = client.put(f"/tickets/{ticket_id}/cancel")
+    assert cancel_resp.status_code == 200
+    assert cancel_resp.json()["message"] == "Билет отменён"
