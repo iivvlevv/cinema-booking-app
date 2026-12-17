@@ -120,6 +120,13 @@ def seed_data(db: Session):
         db.add_all(sessions)
         db.commit()
 
+# Сразу заполняем БД при загрузке модуля (важно для тестов и чистого окружения)
+_init_db = SessionLocal()
+try:
+    seed_data(_init_db)
+finally:
+    _init_db.close()
+
 # --- Страницы ---
 @app.get("/")
 def index_page():
