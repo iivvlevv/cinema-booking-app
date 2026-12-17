@@ -37,6 +37,14 @@ def test_movies_api():
     assert isinstance(response.json(), list)
 
 
+def test_search_movies():
+    response = client.get("/api/movies?search=Матрица")
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data) >= 1
+    assert any("Матрица" in m["title"] for m in data)
+
+
 def test_create_and_get_ticket():
     resp = client.post("/tickets", json={
         "movie_title": "Интерстеллар",
