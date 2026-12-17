@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Кинотеатр — Главная</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #121212; color: #f5f5f5; margin: 0; padding: 30px; }
+        .container { max-width: 1100px; margin: 0 auto; }
+        nav { display: flex; gap: 20px; margin-bottom: 20px; }
+        nav a { color: #ffcc00; text-decoration: none; font-weight: bold; }
+        h1 { text-align: center; color: #ffcc00; }
+        .filters { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+        .filter-btn { background: #2a2a2a; border: none; color: #fff; padding: 8px 14px; border-radius: 20px; cursor: pointer; }
+        .filter-btn.active { background: #ffcc00; color: #000; font-weight: bold; }
+        .movies { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 15px; }
+        .movie-card { background: #1e1e1e; padding: 15px; border-radius: 10px; cursor: pointer; border: 2px solid transparent; }
+        .movie-card.selected { border-color: #ffcc00; }
+        .movie-emoji { font-size: 32px; }
+        .movie-card h4 { margin: 5px 0; }
+        .movie-card p { font-size: 12px; color: #aaa; margin: 2px 0; }
+        .card { background: #1e1e1e; padding: 20px; border-radius: 10px; margin-top: 20px; }
+        .sessions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+        .session-btn { background: #2a2a2a; border: 1px solid #444; color: #fff; padding: 10px; border-radius: 6px; cursor: pointer; }
+        .session-btn.selected { background: #ffcc00; color: #000; font-weight: bold; }
+        .seats { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-top: 10px; max-width: 400px; }
+        .seat { padding: 8px; text-align: center; background: #2a2a2a; border-radius: 4px; cursor: pointer; font-size: 12px; }
+        .seat.selected { background: #ffcc00; color: #000; font-weight: bold; }
+        input, button { padding: 10px; border-radius: 6px; border: 1px solid #333; background: #2a2a2a; color: #fff; font-size: 14px; }
+        button { background: #ffcc00; color: #000; font-weight: bold; cursor: pointer; border: none; }
+        button:hover { background: #e6b800; }
+        .price { color: #ffcc00; font-weight: bold; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <nav>
+        <a href="/">Главная</a>
+        <a href="/bookings">Мои брони</a>
+        <a href="/about">О нас</a>
+        <a href="/contacts">Контакты</a>
+    </nav>
+    <h1>🎬 Кинотеатр — выбор фильма и сеанса</h1>
+
+    <div class="filters" id="filters"></div>
+    <div class="movies" id="movies-container"></div>
+
+    <div class="card" id="session-card" style="display:none;">
+        <h3>2. Выберите сеанс</h3>
+        <div class="sessions" id="sessions-container"></div>
+    </div>
+
+    <div class="card" id="seat-card" style="display:none;">
+        <h3>3. Выберите место <span class="price" id="price-label"></span></h3>
+        <div class="seats" id="seats-container"></div>
+    </div>
+
+    <div class="card" id="name-card" style="display:none;">
+        <h3>4. Ваше имя</h3>
+        <input type="text" id="customer_name" placeholder="Введите имя" required>
+        <button id="book-btn" style="margin-top:10px;">Забронировать</button>
+    </div>
+</div>
+
+<script>
+    let selectedMovie = null;
+    let selectedSession = null;
+    let selectedSeat = null;
+    let allMovies = [];
+
+    async function loadMovies(genre = null) {
+        const url = genre ? `/api/movies?genre=${encodeURIComponent(genre)}` : '/api/movies';
+        const res = await fetch(url);
+        allMovies = await res.json();
+        renderMovies();
+    }
+
+    function renderMovies() {
+        const container = document.getElementById('movies-container');
+        container.innerHTML = '';
+        allMovies.forEach(m => {
+            const card = document.createElement('div');
+            card.className = 'movie-card';
+            card.dataset.id = m.id;
+            card.innerHTML = `<div class="movie-emoji">${m.emoji}</div>
+                <h4>${m.title}</h4>
+                <p>${m.genre} • ${m.year} • ⭐ ${m.rating}</p>
+                <p>${m.description}</p>`;
+            card.addEventListener('click', () => selectMovie(m, card));
+            container.appendChild(card);
+        });
+    }
+
+    async function selectMovie(movie, card) {
+        document.querySelectorAll('.movie-card').forEach(c => c.classList.remove('selected'));
+        card.classList.add('selected');
+        selectedMovie = movie;
+        selectedSession = null;
+        selectedSeat = null;
+
+        const res = await fetch(`/api/sessions?movie_id=${movie.id}`);
+        const sessions = await res.json();
+        const sessionsContainer = document.getElementById('sessions-container');
+        sessionsContainer.innerHTML = '';
+        if (!sessions.length) {
+            sessionsContainer.innerHTML = '<p>Нет сеансов</p>';
+        } else {
+            sessions.forEach(s => {
+                const btn = document.createElement('button');
+                btn.className = 'session-btn';
+                btn.textContent = `${s.date} ${s.time} • ${s.hall} • ${s.price}₽`;
+                btn.addEventListener('click', () => selectSession(s, btn));
+                sessionsContainer.appendChild(btn);
+            });
+        }
+        document.getElementById('session-card').style.display = 'block';
+        document.getElementById('seat-card').style.display = 'none';
+        document.getElementById('name-card').style.display = 'none';
+    }
+
+    function selectSession(session, btn) {
+        document.querySelectorAll('.session-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedSession = session;
+        selectedSeat = null;
+        document.getElementById('price-label').textContent = `— ${session.price}₽`;
+        const seatsContainer = document.getElementById('seats-container');
+        seatsContainer.innerHTML = '';
+        for (let row = 1; row <= 5; row++) {
+            for (let col = 1; col <= 8; col++) {
+                const seat = document.createElement('div');
+                seat.className = 'seat';
+                seat.textContent = `${String.fromCharCode(64 + row)}${col}`;
+                seat.addEventListener('click', () => {
+                    document.querySelectorAll('.seat').forEach(s => s.classList.remove('selected'));
+                    seat.classList.add('selected');
+                    selectedSeat = seat.textContent;
+                });
+                seatsContainer.appendChild(seat);
+            }
+        }
+        document.getElementById('seat-card').style.display = 'block';
+        document.getElementById('name-card').style.display = 'block';
+    }
+
+    document.getElementById('book-btn').addEventListener('click', async () => {
+        const name = document.getElementById('customer_name').value.trim();
+        if (!selectedMovie) return alert('Выберите фильм');
+        if (!selectedSession) return alert('Выберите сеанс');
+        if (!selectedSeat) return alert('Выберите место');
+        if (!name) return alert('Введите имя');
+
+        const res = await fetch('/tickets', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                movie_title: selectedMovie.title,
+                session_id: selectedSession.id,
+                seat_number: selectedSeat,
+                customer_name: name
+            })
+        });
+        if (res.ok) {
+            alert('Билет забронирован!');
+            window.location.href = '/bookings';
+        } else {
+            alert('Ошибка при бронировании');
+        }
+    });
+
+    // Фильтр по жанрам
+    async function initFilters() {
+        const res = await fetch('/api/movies');
+        const movies = await res.json();
+        const genres = [...new Set(movies.map(m => m.genre))];
+        const filters = document.getElementById('filters');
+        const allBtn = document.createElement('button');
+        allBtn.className = 'filter-btn active';
+        allBtn.textContent = 'Все';
+        allBtn.addEventListener('click', () => {
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            allBtn.classList.add('active');
+            loadMovies();
+        });
+        filters.appendChild(allBtn);
+        genres.forEach(g => {
+            const btn = document.createElement('button');
+            btn.className = 'filter-btn';
+            btn.textContent = g;
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                loadMovies(g);
+            });
+            filters.appendChild(btn);
+        });
+    }
+
+    initFilters();
+    loadMovies();
+</script>
+</body>
+</html>
