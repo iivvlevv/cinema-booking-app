@@ -31,6 +31,11 @@ def test_contacts_page():
     assert response.status_code == 200
 
 
+def test_stats_page():
+    response = client.get("/stats")
+    assert response.status_code == 200
+
+
 def test_movies_api():
     response = client.get("/api/movies")
     assert response.status_code == 200
